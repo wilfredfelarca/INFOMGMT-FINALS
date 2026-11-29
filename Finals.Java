@@ -1,12 +1,14 @@
-package org.example;
-
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.Scanner;
+import java.sql.ResultSet;
 
 
 public class Finals {
 
+    static Connection con;
     static int currentUserId = -1;
 
     public static void main(String[] args) {
@@ -16,7 +18,7 @@ public class Finals {
 
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            Connection con = DriverManager.getConnection(url, user, pass);
+            con = DriverManager.getConnection(url, user, pass);
             System.out.println("Connected to: " + con.getCatalog());
 
             Scanner sc = new Scanner(System.in);
@@ -48,19 +50,54 @@ public class Finals {
 
     static boolean login(Scanner sc) {
         System.out.println("\n--- Login ---");
-        System.out.print("Username: "); String u = sc.nextLine();
-        System.out.print("Password: "); String p = sc.nextLine();
-        currentUserId = 1;   // stub: always succeed so we can see the menu
-        System.out.println("[login stub: " + u + " / " + p + " → pretending user_id=1]");
-        return true;
+        System.out.print("Username: "); String username = sc.nextLine();
+        System.out.print("Password: "); String password = sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT user_id FROM users WHERE username = ? AND password = ? AND is_deleted = 0"
+            );
+            ps.setString(1, username);
+            ps.setString(2, password);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                currentUserId = rs.getInt("user_id");
+                System.out.println("Login successful. Welcome, " + username + ".");
+                return true;
+            } else {
+                System.out.println("Invalid username or password.");
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("Login failed: " + e.getMessage());
+            return false;
+        }
     }
 
     static void register(Scanner sc) {
         System.out.println("\n--- Register ---");
-        System.out.print("Username: "); sc.nextLine();
-        System.out.print("Password: "); sc.nextLine();
-        System.out.print("Address: ");  sc.nextLine();
-        System.out.println("[register stub]");
+        System.out.print("Username: "); String username = sc.nextLine();
+        System.out.print("Password: "); String password = sc.nextLine();
+        System.out.print("Address: ");  String address  = sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO users (username, password, address) VALUES (?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS
+            );
+            ps.setString(1, username);
+            ps.setString(2, password);
+            ps.setString(3, address);
+            ps.executeUpdate();
+
+            var keys = ps.getGeneratedKeys();
+            if (keys.next()) {
+                System.out.println("Account created. user_id = " + keys.getInt(1));
+            }
+        } catch (Exception e) {
+            System.out.println("Register failed: " + e.getMessage());
+        }
     }
 
     static void mainMenu(Scanner sc) {
@@ -110,8 +147,31 @@ public class Finals {
         } while (choice != 0);
     }
 
+    static void viewProfile(Scanner sc) {
+        System.out.println("\n--- My Profile ---");
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT username, password, address FROM users " +
+                            "WHERE user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, currentUserId);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                System.out.println("Username : " + rs.getString("username"));
+                System.out.println("Password : " + rs.getString("password"));
+                System.out.println("Address  : " + rs.getString("address"));
+            } else {
+                System.out.println("Profile not found.");
+            }
+        } catch (Exception e) {
+            System.out.println("Error loading profile: " + e.getMessage());
+        }
+    }
+
+
     // --- stubs: every feature prints this until we implement it ---
-    static void viewProfile(Scanner sc)        { System.out.println("[viewProfile - stub]"); }
     static void editPassword(Scanner sc)       { System.out.println("[editPassword - stub]"); }
     static void editAddress(Scanner sc)        { System.out.println("[editAddress - stub]"); }
     static void addEmail(Scanner sc)           { System.out.println("[addEmail - stub]"); }
