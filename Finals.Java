@@ -1,112 +1,131 @@
+package org.example;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.util.Scanner;
 
 
 public class Finals {
-    public static String query1(){
-        return "SELECT thesis_title, adviser_rating FROM ThesisGroups "
-                + "WHERE (thesis_title LIKE ? OR thesis_title LIKE ?) AND adviser = ?";
-    }
 
-    public static ResultSet prep1(Connection con, String sql_query,
-                                  String param1, String param2, int param3){
-        try{
-            PreparedStatement ps = con.prepareStatement(sql_query);
-            ps.setString(1, param1);
-            ps.setString(2, param2);
-            ps.setInt(3, param3);
-            return ps.executeQuery();
-        }catch(Exception e){
-            System.out.println("ERROR");
-            return null;
-        }
-    }
-
-    public static void prep2(ResultSet rs,String str_name, String num_name){
-        try{
-            while(rs.next()){
-                printQuery(rs.getString(str_name), rs.getFloat(num_name));
-            }
-        }catch(Exception e){
-            System.out.println("Error!");
-        }
-    }
-
-    public static String query2(){
-        return "SELECT a.name, AVG(t.adviser_rating) AS average_grade "
-                + "FROM Advisers a JOIN ThesisGroups t ON a.id = t.adviser "
-                + "WHERE t.adviser_rating < 70 GROUP BY a.name";
-    }
-
-    public static void statement3(Connection con, int adviser,
-                                  String thesis_title, int thesis_grade, int adviser_rating){
-
-    }
-
-    public static void printQuery(String str_val, float num_val){
-        System.out.printf("%35s | %.2f\n",str_val, num_val);
-    }
+    static int currentUserId = -1;
 
     public static void main(String[] args) {
         final String url  = "jdbc:mysql://localhost:3306/bill_tracker";
         final String user = "root";
         final String pass = "iacademy1$";
 
-        try{
+        try {
             Class.forName("com.mysql.cj.jdbc.Driver");
             Connection con = DriverManager.getConnection(url, user, pass);
+            System.out.println("Connected to: " + con.getCatalog());
 
-            int choice;
             Scanner sc = new Scanner(System.in);
-            do{
-                System.out.println("1 - view simple");
-                System.out.println("2 - view aggregate");
-                System.out.println("3 - insert");
-                System.out.println("4 - exit");
-                System.out.print("Choose option: ");
-                choice = sc.nextInt();
+            boolean appRunning = true;
 
-                String sql_statement;
-                PreparedStatement ps;
-                ResultSet rs;
-                String category, description;
-                int id;
-                switch(choice){
-                    case 1:
-                        sql_statement = query1();
-                        rs = prep1(con,sql_statement,"%J2ME%","%SupaBase%",2);
-                        if(rs!=null){
-                            System.out.printf("%35s | %s\n","Title","Rating");
-                            prep2(rs,"thesis_title","adviser_rating");
-                        }
-                        break;
-                    case 2:
-                        try{
-                            sql_statement = query2();
-                            rs =  con.createStatement().executeQuery(sql_statement);
-                            System.out.printf("%35s | %s\n","Adviser","Grade");
-                            prep2(rs,"name","average_grade");
-                        }catch(Exception e){
-                            System.out.println("Error occured");
-                        }
-                        break;
-                    case 3:
-                        statement3(con,2,"NEW THESIS for J2ME",97,99);
-                        break;
-                    case 4:
-                        System.out.println("Exit and Close");
-                        break;
-                    default:
-                        System.out.println("Select correct choice!");
+            while (appRunning) {
+                System.out.println("\n===== Welcome =====");
+                System.out.println("1 - Login");
+                System.out.println("2 - Register");
+                System.out.println("0 - Exit");
+                System.out.print("Choose: ");
+                int c = sc.nextInt(); sc.nextLine();
+
+                switch (c) {
+                    case 1: if (login(sc)) mainMenu(sc); break;
+                    case 2: register(sc); break;
+                    case 0: appRunning = false; break;
+                    default: System.out.println("Invalid choice.");
                 }
-            }while(choice!=4);
+            }
+            System.out.println("Goodbye.");
             con.close();
             sc.close();
-        }catch(Exception e){
-            System.out.println("Error occured");
+        } catch (Exception e) {
+            System.out.println("ERROR: " + e.getMessage());
         }
+
     }
+
+    static boolean login(Scanner sc) {
+        System.out.println("\n--- Login ---");
+        System.out.print("Username: "); String u = sc.nextLine();
+        System.out.print("Password: "); String p = sc.nextLine();
+        currentUserId = 1;   // stub: always succeed so we can see the menu
+        System.out.println("[login stub: " + u + " / " + p + " → pretending user_id=1]");
+        return true;
+    }
+
+    static void register(Scanner sc) {
+        System.out.println("\n--- Register ---");
+        System.out.print("Username: "); sc.nextLine();
+        System.out.print("Password: "); sc.nextLine();
+        System.out.print("Address: ");  sc.nextLine();
+        System.out.println("[register stub]");
+    }
+
+    static void mainMenu(Scanner sc) {
+        int choice;
+        do {
+            System.out.println("\n===== Main Menu (user_id " + currentUserId + ") =====");
+            System.out.println("1  - View profile");
+            System.out.println("2  - Edit password");
+            System.out.println("3  - Edit address");
+            System.out.println("4  - Add email");
+            System.out.println("5  - Add phone");
+            System.out.println("6  - Add credit card");
+            System.out.println("7  - List credit cards");
+            System.out.println("8  - Add fixed subscription");
+            System.out.println("9  - List fixed subscriptions");
+            System.out.println("10 - Delete fixed subscription");
+            System.out.println("11 - Change fixed subscription's card");
+            System.out.println("12 - Add variable subscription");
+            System.out.println("13 - Add variable payment");
+            System.out.println("14 - Toggle variable active flag");
+            System.out.println("15 - Delete variable subscription");
+            System.out.println("16 - Yearly expense report");
+            System.out.println("0  - Logout");
+            System.out.print("Choose: ");
+            choice = sc.nextInt(); sc.nextLine();
+
+            switch (choice) {
+                case 1:  viewProfile(sc);      break;
+                case 2:  editPassword(sc);     break;
+                case 3:  editAddress(sc);      break;
+                case 4:  addEmail(sc);         break;
+                case 5:  addPhone(sc);         break;
+                case 6:  addCreditCard(sc);    break;
+                case 7:  listCreditCards(sc);  break;
+                case 8:  addFixedSub(sc);      break;
+                case 9:  listFixedSubs(sc);    break;
+                case 10: deleteFixedSub(sc);   break;
+                case 11: changeSubCard(sc);    break;
+                case 12: addVariableSub(sc);   break;
+                case 13: addVariablePayment(sc); break;
+                case 14: toggleVariableActive(sc); break;
+                case 15: deleteVariableSub(sc); break;
+                case 16: yearlyReport(sc);     break;
+                case 0:  currentUserId = -1; System.out.println("Logged out."); break;
+                default: System.out.println("Invalid choice.");
+            }
+        } while (choice != 0);
+    }
+
+    // --- stubs: every feature prints this until we implement it ---
+    static void viewProfile(Scanner sc)        { System.out.println("[viewProfile - stub]"); }
+    static void editPassword(Scanner sc)       { System.out.println("[editPassword - stub]"); }
+    static void editAddress(Scanner sc)        { System.out.println("[editAddress - stub]"); }
+    static void addEmail(Scanner sc)           { System.out.println("[addEmail - stub]"); }
+    static void addPhone(Scanner sc)           { System.out.println("[addPhone - stub]"); }
+    static void addCreditCard(Scanner sc)      { System.out.println("[addCreditCard - stub]"); }
+    static void listCreditCards(Scanner sc)    { System.out.println("[listCreditCards - stub]"); }
+    static void addFixedSub(Scanner sc)        { System.out.println("[addFixedSub - stub]"); }
+    static void listFixedSubs(Scanner sc)      { System.out.println("[listFixedSubs - stub]"); }
+    static void deleteFixedSub(Scanner sc)     { System.out.println("[deleteFixedSub - stub]"); }
+    static void changeSubCard(Scanner sc)      { System.out.println("[changeSubCard - stub]"); }
+    static void addVariableSub(Scanner sc)     { System.out.println("[addVariableSub - stub]"); }
+    static void addVariablePayment(Scanner sc) { System.out.println("[addVariablePayment - stub]"); }
+    static void toggleVariableActive(Scanner sc){ System.out.println("[toggleVariableActive - stub]"); }
+    static void deleteVariableSub(Scanner sc)  { System.out.println("[deleteVariableSub - stub]"); }
+    static void yearlyReport(Scanner sc)       { System.out.println("[yearlyReport - stub]"); }
+
 }
