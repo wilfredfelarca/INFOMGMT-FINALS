@@ -151,31 +151,139 @@ public class Finals {
         System.out.println("\n--- My Profile ---");
 
         try {
-            PreparedStatement ps = con.prepareStatement(
+            // Part 1: the user's own row
+            PreparedStatement ps1 = con.prepareStatement(
                     "SELECT username, password, address FROM users " +
                             "WHERE user_id = ? AND is_deleted = 0"
             );
-            ps.setInt(1, currentUserId);
-            ResultSet rs = ps.executeQuery();
+            ps1.setInt(1, currentUserId);
+            ResultSet rs1 = ps1.executeQuery();
 
-            if (rs.next()) {
-                System.out.println("Username : " + rs.getString("username"));
-                System.out.println("Password : " + rs.getString("password"));
-                System.out.println("Address  : " + rs.getString("address"));
-            } else {
+            if (!rs1.next()) {
                 System.out.println("Profile not found.");
+                return;
             }
+
+            System.out.println("Username : " + rs1.getString("username"));
+            System.out.println("Password : " + rs1.getString("password"));
+            System.out.println("Address  : " + rs1.getString("address"));
+
+            // Part 2: emails — JOIN users with contact_details filtered to EMAIL
+            System.out.println("\nEmails:");
+            PreparedStatement ps2 = con.prepareStatement(
+                    "SELECT c.value " +
+                            "FROM users u JOIN contact_details c ON u.user_id = c.user_id " +
+                            "WHERE u.user_id = ? AND c.type = 'EMAIL' " +
+                            "AND u.is_deleted = 0 AND c.is_deleted = 0"
+            );
+            ps2.setInt(1, currentUserId);
+            ResultSet rs2 = ps2.executeQuery();
+
+            boolean anyEmail = false;
+            while (rs2.next()) {
+                System.out.println("  - " + rs2.getString("value"));
+                anyEmail = true;
+            }
+            if (!anyEmail) System.out.println("  (none)");
+
+            // Part 3: phones — same JOIN, filtered to PHONE
+            System.out.println("\nPhones:");
+            PreparedStatement ps3 = con.prepareStatement(
+                    "SELECT c.value " +
+                            "FROM users u JOIN contact_details c ON u.user_id = c.user_id " +
+                            "WHERE u.user_id = ? AND c.type = 'PHONE' " +
+                            "AND u.is_deleted = 0 AND c.is_deleted = 0"
+            );
+            ps3.setInt(1, currentUserId);
+            ResultSet rs3 = ps3.executeQuery();
+
+            boolean anyPhone = false;
+            while (rs3.next()) {
+                System.out.println("  - " + rs3.getString("value"));
+                anyPhone = true;
+            }
+            if (!anyPhone) System.out.println("  (none)");
+
         } catch (Exception e) {
             System.out.println("Error loading profile: " + e.getMessage());
         }
     }
 
+    static void editPassword(Scanner sc) {
+        System.out.println("\n--- Edit Password ---");
+        System.out.print("Current password: "); String current = sc.nextLine();
+        System.out.print("New password: ");     String newPass = sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "UPDATE users SET password = ? WHERE user_id = ? AND password = ? AND is_deleted = 0"
+            );
+            ps.setString(1, newPass);
+            ps.setInt(2, currentUserId);
+            ps.setString(3, current);
+
+            int rows = ps.executeUpdate();
+            if (rows == 1) System.out.println("Password updated.");
+            else           System.out.println("Current password is wrong. No change.");
+        } catch (Exception e) {
+            System.out.println("Error updating password: " + e.getMessage());
+        }
+    }
+
+    static void editAddress(Scanner sc) {
+        System.out.println("\n--- Edit Address ---");
+        System.out.print("New address: "); String newAddress = sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "UPDATE users SET address = ? WHERE user_id = ? AND is_deleted = 0"
+            );
+            ps.setString(1, newAddress);
+            ps.setInt(2, currentUserId);
+
+            int rows = ps.executeUpdate();
+            if (rows == 1) System.out.println("Address updated.");
+            else           System.out.println("No change made.");
+        } catch (Exception e) {
+            System.out.println("Error updating address: " + e.getMessage());
+        }
+    }
+
+    static void addEmail(Scanner sc) {
+        System.out.println("\n--- Add Email ---");
+        System.out.print("Email: "); String email = sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO contact_details (user_id, type, value) VALUES (?, 'EMAIL', ?)"
+            );
+            ps.setInt(1, currentUserId);
+            ps.setString(2, email);
+            ps.executeUpdate();
+            System.out.println("Email added.");
+        } catch (Exception e) {
+            System.out.println("Error adding email: " + e.getMessage());
+        }
+    }
+
+    static void addPhone(Scanner sc) {
+        System.out.println("\n--- Add Phone ---");
+        System.out.print("Phone: "); String phone = sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO contact_details (user_id, type, value) VALUES (?, 'PHONE', ?)"
+            );
+            ps.setInt(1, currentUserId);
+            ps.setString(2, phone);
+            ps.executeUpdate();
+            System.out.println("Phone added.");
+        } catch (Exception e) {
+            System.out.println("Error adding phone: " + e.getMessage());
+        }
+    }
 
     // --- stubs: every feature prints this until we implement it ---
-    static void editPassword(Scanner sc)       { System.out.println("[editPassword - stub]"); }
-    static void editAddress(Scanner sc)        { System.out.println("[editAddress - stub]"); }
-    static void addEmail(Scanner sc)           { System.out.println("[addEmail - stub]"); }
-    static void addPhone(Scanner sc)           { System.out.println("[addPhone - stub]"); }
     static void addCreditCard(Scanner sc)      { System.out.println("[addCreditCard - stub]"); }
     static void listCreditCards(Scanner sc)    { System.out.println("[listCreditCards - stub]"); }
     static void addFixedSub(Scanner sc)        { System.out.println("[addFixedSub - stub]"); }
