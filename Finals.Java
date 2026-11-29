@@ -1,3 +1,4 @@
+package finals;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -14,7 +15,7 @@ public class Finals {
     public static void main(String[] args) {
         final String url  = "jdbc:mysql://localhost:3306/bill_tracker";
         final String user = "root";
-        final String pass = "iacademy1$";
+        final String pass = "rootLuka";
 
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
@@ -283,9 +284,56 @@ public class Finals {
         }
     }
 
+    static void addCreditCard(Scanner sc) {
+        System.out.println("\n--- Add Credit Card ---");
+        System.out.print("Card name: "); String cardName = sc.nextLine();
+        System.out.print("Card number (20 characters pls!): "); String cardNumber = sc.nextLine();
+        System.out.print("Bank: "); String bank = sc.nextLine();
+        System.out.print("Expiry date (yyyy-mm-dd): "); String expiry = sc.nextLine();
+        
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO credit_cards(user_id, card_name, card_number, bank, expiry_date) " +
+                            "VALUES (?, ?, ?, ?, ?)"
+            );
+            ps.setInt(1, currentUserId);
+            ps.setString(2, cardName);
+            ps.setString(3, cardNumber);
+            ps.setString(4, bank);
+            ps.setString(5, expiry);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            System.out.println("ERROR ADDING CREDIT CARD: " + e.getMessage());
+        }
+    }
+    
+    static void listCreditCards(Scanner sc) {
+        System.out.println("\n--- CREDIT CARDS ---");
+        
+        try {
+            PreparedStatement ps = con.prepareStatement (
+                    "SELECT card_id, card_name, card_number, bank, expiry_date" +
+                            "FROM credit_cards WHERE user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, currentUserId);
+            ResultSet rs = ps.executeQuery();
+            
+            boolean anyCard = false;
+            while (rs.next()) {
+                System.out.println("Card ID : " + rs.getInt("card_id"));
+                System.out.println("Card Name : " + rs.getString("card_card"));
+                System.out.println("Card Number : " + rs.getString("card_number"));
+                System.out.println("Bank : " + rs.getString("bank"));
+                System.out.println("Expiry Date : " + rs.getString("expiry_date"));
+                System.out.println();
+                anyCard = true;
+            }
+            if (!anyCard)System.out.println("   [null]");
+        }catch (Exception e) {
+            System.out.println("Error loading credit cards: " + e.getMessage());
+        }
+    }
     // --- stubs: every feature prints this until we implement it ---
-    static void addCreditCard(Scanner sc)      { System.out.println("[addCreditCard - stub]"); }
-    static void listCreditCards(Scanner sc)    { System.out.println("[listCreditCards - stub]"); }
     static void addFixedSub(Scanner sc)        { System.out.println("[addFixedSub - stub]"); }
     static void listFixedSubs(Scanner sc)      { System.out.println("[listFixedSubs - stub]"); }
     static void deleteFixedSub(Scanner sc)     { System.out.println("[deleteFixedSub - stub]"); }
