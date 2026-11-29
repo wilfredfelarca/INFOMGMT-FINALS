@@ -5,14 +5,14 @@ import java.sql.ResultSet;
 import java.util.Scanner;
 
 
-public class Q4_template {
+public class Finals {
     public static String query1(){
         return "SELECT thesis_title, adviser_rating FROM ThesisGroups "
-             + "WHERE (thesis_title LIKE ? OR thesis_title LIKE ?) AND adviser = ?";
+                + "WHERE (thesis_title LIKE ? OR thesis_title LIKE ?) AND adviser = ?";
     }
 
     public static ResultSet prep1(Connection con, String sql_query,
-            String param1, String param2, int param3){
+                                  String param1, String param2, int param3){
         try{
             PreparedStatement ps = con.prepareStatement(sql_query);
             ps.setString(1, param1);
@@ -37,25 +37,13 @@ public class Q4_template {
 
     public static String query2(){
         return "SELECT a.name, AVG(t.adviser_rating) AS average_grade "
-             + "FROM Advisers a JOIN ThesisGroups t ON a.id = t.adviser "
-             + "WHERE t.adviser_rating < 70 GROUP BY a.name";
+                + "FROM Advisers a JOIN ThesisGroups t ON a.id = t.adviser "
+                + "WHERE t.adviser_rating < 70 GROUP BY a.name";
     }
 
     public static void statement3(Connection con, int adviser,
-            String thesis_title, int thesis_grade, int adviser_rating){
-        try{
-            String sql = "INSERT INTO ThesisGroups "
-                       + "(adviser, thesis_title, thesis_grade, adviser_rating) "
-                       + "VALUES (?, ?, ?, ?)";
-            PreparedStatement ps = con.prepareStatement(sql);
-            ps.setInt(1, adviser);
-            ps.setString(2, thesis_title);
-            ps.setInt(3, thesis_grade);
-            ps.setInt(4, adviser_rating);
-            ps.executeUpdate();
-        }catch(Exception e){
-            System.out.println("Error!");
-        }
+                                  String thesis_title, int thesis_grade, int adviser_rating){
+
     }
 
     public static void printQuery(String str_val, float num_val){
@@ -63,7 +51,7 @@ public class Q4_template {
     }
 
     public static void main(String[] args) {
-        final String url  = "jdbc:mysql://localhost:3306/Grades";
+        final String url  = "jdbc:mysql://localhost:3306/bill_tracker";
         final String user = "root";
         final String pass = "iacademy1$";
 
