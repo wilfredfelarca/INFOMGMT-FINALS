@@ -412,7 +412,7 @@ public class Finals {
 
         try {
             PreparedStatement ps = con.prepareStatement(
-                    "UPDATE fixed_subscription SET is_deleted = 1 " + "WHERE fixed_id = ? AND user_id = ? AND is_deleted = 0"
+                    "UPDATE fixed_subscriptions SET is_deleted = 1 " + "WHERE fixed_id = ? AND user_id = ? AND is_deleted = 0"
             );
             ps.setInt(1, fixedId);
             ps.setInt(2, currentUserId);
