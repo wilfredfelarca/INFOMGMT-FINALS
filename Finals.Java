@@ -523,9 +523,95 @@ public class Finals {
         }
     }
 
+    static void toggleVariableActive(Scanner sc) {
+        System.out.println("\n--- Toggle Variable Subscription Active Flag ---");
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT var_id, name, is_active FROM variable_subscriptions " +
+                            "WHERE user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, currentUserId);
+            ResultSet rs = ps.executeQuery();
+            boolean any = false;
+            while (rs.next()) {
+                String status = rs.getInt("is_active") == 1 ? "ACTIVE" : "INACTIVE";
+                System.out.println("  var_id " + rs.getInt("var_id") + " : "
+                        + rs.getString("name") + " [" + status + "]");
+                any = true;
+            }
+            if (!any) {
+                System.out.println("  (no variable subscriptions)");
+                return;
+            }
+        } catch (Exception e) {
+            System.out.println("Error loading: " + e.getMessage());
+            return;
+        }
+
+        System.out.print("Variable subscription ID to toggle: "); int varId = sc.nextInt(); sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "UPDATE variable_subscriptions SET is_active = NOT is_active " +
+                            "WHERE var_id = ? AND user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, varId);
+            ps.setInt(2, currentUserId);
+            int rows = ps.executeUpdate();
+            if (rows == 1) System.out.println("Active flag toggled.");
+            else System.out.println("Variable subscription not found. No change.");
+        } catch (Exception e) {
+            System.out.println("Error toggling: " + e.getMessage());
+        }
+    }
+
+    static void deleteVariableSub(Scanner sc) {
+        System.out.println("\n--- Delete Variable Subscription ---");
+
+        // List the user's active (non-deleted) variable subs so they know which id to enter
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT var_id, name, is_active FROM variable_subscriptions " +
+                            "WHERE user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, currentUserId);
+            ResultSet rs = ps.executeQuery();
+            boolean any = false;
+            while (rs.next()) {
+                String status = rs.getInt("is_active") == 1 ? "ACTIVE" : "INACTIVE";
+                System.out.println("  var_id " + rs.getInt("var_id") + " : "
+                        + rs.getString("name") + " [" + status + "]");
+                any = true;
+            }
+            if (!any) {
+                System.out.println("  (no variable subscriptions)");
+                return;
+            }
+        } catch (Exception e) {
+            System.out.println("Error loading: " + e.getMessage());
+            return;
+        }
+
+        System.out.print("Variable subscription ID to delete: ");
+        int varId = sc.nextInt(); sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "UPDATE variable_subscriptions SET is_deleted = 1 " +
+                            "WHERE var_id = ? AND user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, varId);
+            ps.setInt(2, currentUserId);
+            int rows = ps.executeUpdate();
+            if (rows == 1) System.out.println("Variable subscription deleted.");
+            else System.out.println("Variable subscription not found. No change.");
+        } catch (Exception e) {
+            System.out.println("Error deleting: " + e.getMessage());
+        }
+    }
+
     // --- stubs: every feature prints this until we implement it ---
-    static void toggleVariableActive(Scanner sc){ System.out.println("[toggleVariableActive - stub]"); }
-    static void deleteVariableSub(Scanner sc)  { System.out.println("[deleteVariableSub - stub]"); }
     static void yearlyReport(Scanner sc)       { System.out.println("[yearlyReport - stub]"); }
 
 }
