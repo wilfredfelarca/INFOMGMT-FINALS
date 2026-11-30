@@ -289,7 +289,7 @@ public class Finals {
         System.out.print("Card number (20 characters pls!): "); String cardNumber = sc.nextLine();
         System.out.print("Bank: "); String bank = sc.nextLine();
         System.out.print("Expiry date (yyyy-mm-dd): "); String expiry = sc.nextLine();
-
+        
         try {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO credit_cards(user_id, card_name, card_number, bank, expiry_date) " +
@@ -306,18 +306,18 @@ public class Finals {
             System.out.println("ERROR ADDING CREDIT CARD: " + e.getMessage());
         }
     }
-
+    
     static void listCreditCards(Scanner sc) {
         System.out.println("\n--- CREDIT CARDS ---");
-
+        
         try {
             PreparedStatement ps = con.prepareStatement (
-                    "SELECT card_id, card_name, card_number, bank, expiry_date " +
+                    "SELECT card_id, card_name, card_number, bank, expiry_date" +
                             "FROM credit_cards WHERE user_id = ? AND is_deleted = 0"
             );
             ps.setInt(1, currentUserId);
             ResultSet rs = ps.executeQuery();
-
+            
             boolean anyCard = false;
             while (rs.next()) {
                 System.out.println("Card ID : " + rs.getInt("card_id"));
@@ -333,11 +333,119 @@ public class Finals {
             System.out.println("Error loading credit cards: " + e.getMessage());
         }
     }
+    
+    static void addFixedSub(Scanner sc) {
+        System.out.println("\n--- ADD A FIXED SUBSCRIPTION ---");
+        System.out.print("Subscription name: "); String name = sc.nextLine();
+        System.out.println("1 = [WORK] || 2 = [HOUSEHOLD] || 3 = [LEISURE]");
+        System.out.print("Choose Category: "); int category = sc.nextInt(); sc.nextLine();
+        System.out.print("Cost: "); double cost = Double.parseDouble(sc.nextLine());
+        System.out.println("RATE TYPE: 1 = [MONTHLY] || 2 = [YEARLY]");
+        System.out.print("Choose: "); int rate = sc.nextInt(); sc.nextLine();
+        String rateType = (rate == 1) ? "MONTHLY" : "YEARLY"; // imma be fr, i winged this shit
+        System.out.print("Start Date [YYYY - MM - DD]: "); String startDate = sc.nextLine();
+        System.out.print("Contract Duration (months): "); int duration = sc.nextInt(); sc.nextLine();
+        System.out.print ("Minimum Term (months: "); int minTerm = sc.nextInt(); sc.nextLine();
+        
+        listCreditCards(sc);
+        System.out.print("Credit Card ID to use: "); int cardId = sc.nextInt(); sc.nextLine();
+        
+        try {
+            PreparedStatement ps = con.prepareStatement (
+                    "INSET INFO fixed_subscription (user_id, name, category_id, cost, rate type " 
+            + "start_date, duration_months, min_term_months, card_id) " + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            );
+            ps.setInt(1, currentUserId);
+            ps.setString(2, name);
+            ps.setInt(3, category);
+            ps.setDouble(4, cost);
+            ps.setString(5, rateType);
+            ps.setString(6, startDate);
+            ps.setInt(7, duration);
+            ps.setInt(8, minTerm);
+            ps.setInt(9, cardId);
+            ps.executeUpdate();
+            System.out.println("FIXED SUBSCRIPTION ADDED!!");
+        } catch (Exception e) {
+            System.out.println("Error adding fixed subscription " + e.getMessage());
+        }
+    }
+    
+    static void listFixedSubs(Scanner sc) {
+        System.out.println("\n--- FIXED SUBSCRIPTION ---");
+        
+        try {
+            PreparedStatement ps = con.prepareStatement (
+                    "SELECT f.fixed_id, f.name, c.name AS category, f.cost, f.rate_type, "
+                    + "f.start_date, f.duration_months, f.min_term_month, cc.card_name"
+            );
+            ps.setInt(1, currentUserId);
+            ResultSet rs = ps.executeQuery();
+            
+            boolean anySub = false;
+            while (rs.next()) {
+                System.out.println("Subscription ID : " + rs.getInt("fixed_id"));
+                System.out.println("Name : " + rs.getString("name"));
+                System.out.println("Category : " + rs.getString("category"));
+                System.out.println("Cost : " + rs.getDouble("cost") + " (" + rs.getString("rate_type") + ")");
+                System.out.println("Start Date : " + rs.getString("start_date"));
+                System.out.println("Duration : " + rs.getInt("duration_months")+ " months");
+                System.out.println("Minimum Term : " + rs.getInt("min_term_month") + " months");
+                System.out.println("Credit Card : " + rs.getString("card_name"));
+                System.out.println();
+                anySub = true;
+            }
+            if (!anySub) System.out.println("   [NULL]");
+        } catch (Exception e) {
+            System.out.println("ERROR LOADING FIXED SUBSCRIPTION!!!!: " + e.getMessage());
+        }
+    }
+    
+    static void deleteFixedSub(Scanner sc){
+        System.out.println("\n--- DELETE FIXED SUBSCRIPTION ---");
+        listFixedSubs(sc);
+        System.out.print("Subscription ID to delete: "); int fixedId = sc.nextInt(); sc.nextLine();
+        
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "UPDATE fixed_subscription SET is_deleted = 1 " + "WHERE fixed_id = ? AND user_id = ?, AND is_deleted = 0"
+            );
+            ps.setInt(1, fixedId);
+            ps.setInt(2, currentUserId);
+            
+            int rows =  ps.executeUpdate();
+            if (rows == 1) System.out.println("FIXED SUBSCRIPTION DELETED!!!!");
+            else System.out.println("SUBSCRIPTION NOT FOUND, SYSTEM CANT MAKE A CHANGE!!!!");
+        } catch (Exception e) {
+            System.out.println("Error deleting fixed Subscription: " + e.getMessage());
+        }
+    }
+    
+    static void changeSubCard(Scanner sc) {
+        System.out.println("\n--- CHANGE FIXED SUBSCRIPTION'S CARD ---");
+        listFixedSubs(sc);
+        System.out.print("Subscription ID: "); int fixedId = sc.nextInt(); sc.nextLine();
+        listCreditCards(sc);
+        System.out.print("new credit card ID: "); int cardId = sc.nextInt(); sc.nextLine();
+        
+        try {
+            PreparedStatement ps = con.prepareStatement(
+              "UPDATE fixed_subscriptions SET card_id = ? " +
+                      "WHERE fixed_id = ? AND user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, cardId);
+            ps.setInt(2, fixedId);
+            ps.setInt(3, currentUserId);
+            
+            int rows = ps.executeUpdate();
+            if (rows == 1) System.out.println("Credit card Update");
+            else System.out.println("SUBSCRIPTION NOT FOUND, NO CHANGES CAN BE MADE");
+        } catch (Exception e) {
+            System.out.println("ERROR CHANGING CREDIT CARD: " + e.getMessage());
+        }
+    }
+    
     // --- stubs: every feature prints this until we implement it ---
-    static void addFixedSub(Scanner sc)        { System.out.println("[addFixedSub - stub]"); }
-    static void listFixedSubs(Scanner sc)      { System.out.println("[listFixedSubs - stub]"); }
-    static void deleteFixedSub(Scanner sc)     { System.out.println("[deleteFixedSub - stub]"); }
-    static void changeSubCard(Scanner sc)      { System.out.println("[changeSubCard - stub]"); }
     static void addVariableSub(Scanner sc)     { System.out.println("[addVariableSub - stub]"); }
     static void addVariablePayment(Scanner sc) { System.out.println("[addVariablePayment - stub]"); }
     static void toggleVariableActive(Scanner sc){ System.out.println("[toggleVariableActive - stub]"); }
