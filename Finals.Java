@@ -449,9 +449,81 @@ public class Finals {
         }
     }
 
+    static void addVariableSub(Scanner sc) {
+        System.out.println("\n--- Add Variable Subscription ---");
+        System.out.print("Subscription name: "); String name = sc.nextLine();
+        System.out.println("Category: 1 = Work, 2 = Household, 3 = Leisure");
+        System.out.print("Choose: "); int category = sc.nextInt(); sc.nextLine();
+        System.out.print("Start date (yyyy-mm-dd): "); String startDate = sc.nextLine();
+
+        listCreditCards(sc);
+        System.out.print("Credit card ID to use: "); int cardId = sc.nextInt(); sc.nextLine();
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO variable_subscriptions " +
+                            "(user_id, name, category_id, start_date, card_id) " +
+                            "VALUES (?, ?, ?, ?, ?)"
+            );
+            ps.setInt(1, currentUserId);
+            ps.setString(2, name);
+            ps.setInt(3, category);
+            ps.setString(4, startDate);
+            ps.setInt(5, cardId);
+            ps.executeUpdate();
+            System.out.println("Variable subscription added.");
+        } catch (Exception e) {
+            System.out.println("Error adding variable subscription: " + e.getMessage());
+        }
+    }
+
+    static void addVariablePayment(Scanner sc) {
+        System.out.println("\n--- Add Variable Payment ---");
+
+        System.out.println("Your variable subscriptions:");
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "SELECT var_id, name FROM variable_subscriptions " +
+                            "WHERE user_id = ? AND is_deleted = 0"
+            );
+            ps.setInt(1, currentUserId);
+            ResultSet rs = ps.executeQuery();
+            boolean any = false;
+            while (rs.next()) {
+                System.out.println("  var_id " + rs.getInt("var_id") + " : " + rs.getString("name"));
+                any = true;
+            }
+            if (!any) {
+                System.out.println("  (none — add a variable subscription first)");
+                return;
+            }
+        } catch (Exception e) {
+            System.out.println("Error loading variable subscriptions: " + e.getMessage());
+            return;
+        }
+
+        System.out.print("Variable subscription ID: "); int varId = sc.nextInt(); sc.nextLine();
+        System.out.print("Payment year: "); int year = sc.nextInt(); sc.nextLine();
+        System.out.print("Payment month (1-12): ");     int month = sc.nextInt(); sc.nextLine();
+        System.out.print("Amount paid: ");              double amount = Double.parseDouble(sc.nextLine());
+
+        try {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO variable_entries (var_id, pay_year, pay_month, amount) " +
+                            "VALUES (?, ?, ?, ?)"
+            );
+            ps.setInt(1, varId);
+            ps.setInt(2, year);
+            ps.setInt(3, month);
+            ps.setDouble(4, amount);
+            ps.executeUpdate();
+            System.out.println("Variable payment added.");
+        } catch (Exception e) {
+            System.out.println("Error adding variable payment: " + e.getMessage());
+        }
+    }
+
     // --- stubs: every feature prints this until we implement it ---
-    static void addVariableSub(Scanner sc)     { System.out.println("[addVariableSub - stub]"); }
-    static void addVariablePayment(Scanner sc) { System.out.println("[addVariablePayment - stub]"); }
     static void toggleVariableActive(Scanner sc){ System.out.println("[toggleVariableActive - stub]"); }
     static void deleteVariableSub(Scanner sc)  { System.out.println("[deleteVariableSub - stub]"); }
     static void yearlyReport(Scanner sc)       { System.out.println("[yearlyReport - stub]"); }
