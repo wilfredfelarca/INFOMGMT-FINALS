@@ -611,7 +611,56 @@ public class Finals {
         }
     }
 
-    // --- stubs: every feature prints this until we implement it ---
-    static void yearlyReport(Scanner sc)       { System.out.println("[yearlyReport - stub]"); }
+    static void yearlyReport(Scanner sc) {
+        System.out.println("\n--- Yearly Expense Report ---");
+        System.out.print("Year to report: ");
+        int year = sc.nextInt(); sc.nextLine();
 
+        try {
+            // UNION ALL combines fixed and variable into one rowset, then outer
+            // GROUP BY category aggregates both sources per category.
+            String sql =
+                    "SELECT category, SUM(amount) AS total FROM ( " +
+                            "  SELECT cat.name AS category, " +
+                            "         CASE WHEN f.rate_type = 'MONTHLY' THEN f.cost * 12 ELSE f.cost END AS amount " +
+                            "  FROM fixed_subscriptions f " +
+                            "  JOIN categories cat ON cat.category_id = f.category_id " +
+                            "  WHERE f.user_id = ? AND f.is_deleted = 0 " +
+                            "  UNION ALL " +
+                            "  SELECT cat.name AS category, vp.amount AS amount " +
+                            "  FROM variable_entries vp " +
+                            "  JOIN variable_subscriptions vs ON vs.var_id = vp.var_id " +
+                            "  JOIN categories cat ON cat.category_id = vs.category_id " +
+                            "  WHERE vs.user_id = ? AND vp.pay_year = ? " +
+                            "    AND vp.is_deleted = 0 AND vs.is_deleted = 0 " +
+                            ") t " +
+                            "GROUP BY category " +
+                            "ORDER BY category";
+
+            PreparedStatement ps = con.prepareStatement(sql);
+            ps.setInt(1, currentUserId);
+            ps.setInt(2, currentUserId);
+            ps.setInt(3, year);
+            ResultSet rs = ps.executeQuery();
+
+            System.out.println();
+            System.out.printf("%-15s %12s%n", "Category", "Total");
+            System.out.println("-------------------------");
+            double grand = 0;
+            boolean any = false;
+            while (rs.next()) {
+                String cat  = rs.getString("category");
+                double tot  = rs.getDouble("total");
+                System.out.printf("%-15s %12.2f%n", cat, tot);
+                grand += tot;
+                any = true;
+            }
+            System.out.println("-------------------------");
+            if (!any) System.out.println("(no expenses recorded for " + year + ")");
+            System.out.printf("%-15s %12.2f%n", "GRAND TOTAL", grand);
+
+        } catch (Exception e) {
+            System.out.println("Error generating report: " + e.getMessage());
+        }
+    }
 }
